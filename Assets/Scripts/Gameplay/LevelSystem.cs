@@ -1,53 +1,71 @@
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
+using YG;
 
 public class LevelSystem : MonoBehaviour
 {
     public static LevelSystem Instance;
 
     [Header("UI")]
-    public Image backgroundImage;      
-    public Image characterImage;       
-    public Image progressFill;            
-    public TextMeshProUGUI progressText;  
-    public TextMeshProUGUI levelText;     
+    public Image backgroundImage;
+    public Image characterImage;
+    public Image progressFill;
+    public TextMeshProUGUI progressText;
+    public TextMeshProUGUI levelText;
 
     [Header("Уровни")]
     public LevelData[] levels;
 
-    private int currentLevel = 0; 
+    private int currentLevel = 0;
+    private bool ready = false;
 
     [System.Serializable]
     public class LevelData
     {
-        public string name;         
-        public Sprite background;   
-        public Sprite character;    
-        public int requiredUpgrades; 
+        public string name;
+        public string nameEn;
+        public Sprite background;
+        public Sprite character;
+        public int requiredUpgrades;
     }
-
-    private const string KEY_LEVEL = "player_level";
 
     private void Awake()
     {
         if (Instance == null) Instance = this;
     }
 
+    private void OnEnable() { YG2.onGetSDKData += LoadFromSave; Loc.Changed += OnLanguageChanged; }
+    private void OnDisable() { YG2.onGetSDKData -= LoadFromSave; Loc.Changed -= OnLanguageChanged; }
+
+    private void OnLanguageChanged() { if (ready) ApplyLevel(); }
+
     private void Start()
     {
-        currentLevel = PlayerPrefs.GetInt(KEY_LEVEL, 0);
+        if (YG2.isSDKEnabled) LoadFromSave();
+    }
+
+    private bool HasLevels => levels != null && levels.Length > 0;
+
+    private void LoadFromSave()
+    {
+        if (!HasLevels) return;
+
+        currentLevel = Mathf.Clamp(YG2.saves.playerLevel, 0, levels.Length - 1);
+        ready = true;
+
         ApplyLevel();
         UpdateUI();
     }
 
     public void OnUpgradeBought()
     {
-        int upgrades = PlayerPrefs.GetInt("upgrades_bought", 0);
-        int nextRequired = GetNextRequiredUpgrades();
+        if (!ready) return;
 
-        if (nextRequired > 0 && upgrades >= nextRequired)
+        while (true)
         {
+            int next = GetNextRequiredUpgrades();
+            if (next < 0 || YG2.saves.upgradesBought < next) break;
             LevelUp();
         }
 
@@ -57,15 +75,15 @@ public class LevelSystem : MonoBehaviour
     private int GetNextRequiredUpgrades()
     {
         int nextIndex = currentLevel + 1;
-        if (nextIndex >= levels.Length) return -1; 
+        if (nextIndex >= levels.Length) return -1;
         return levels[nextIndex].requiredUpgrades;
     }
 
     private void LevelUp()
     {
         currentLevel++;
-        PlayerPrefs.SetInt(KEY_LEVEL, currentLevel);
-        PlayerPrefs.Save();
+        YG2.saves.playerLevel = currentLevel;
+        GameStats.MarkDirty();
 
         ApplyLevel();
         Debug.Log("[Level] Новый уровень: " + levels[currentLevel].name);
@@ -73,8 +91,6 @@ public class LevelSystem : MonoBehaviour
 
     private void ApplyLevel()
     {
-        if (currentLevel >= levels.Length) currentLevel = levels.Length - 1;
-
         var lvl = levels[currentLevel];
 
         if (backgroundImage != null && lvl.background != null)
@@ -84,17 +100,18 @@ public class LevelSystem : MonoBehaviour
             characterImage.sprite = lvl.character;
 
         if (levelText != null)
-            levelText.text = lvl.name;
+            levelText.text = Loc.Pick(lvl.name, lvl.nameEn);
     }
 
     private void UpdateUI()
     {
-        int upgrades = PlayerPrefs.GetInt("upgrades_bought", 0);
+        if (!ready) return;
+
+        int upgrades = YG2.saves.upgradesBought;
         int nextRequired = GetNextRequiredUpgrades();
 
         if (nextRequired == -1)
         {
-            // Максимум
             if (progressFill != null) progressFill.fillAmount = 1f;
             if (progressText != null) progressText.text = "MAX";
             return;
@@ -102,7 +119,7 @@ public class LevelSystem : MonoBehaviour
 
         int prevRequired = currentLevel == 0 ? 0 : levels[currentLevel].requiredUpgrades;
         int progressInLevel = upgrades - prevRequired;
-        int neededForNext = nextRequired - prevRequired;
+        int neededForNext = Mathf.Max(1, nextRequired - prevRequired);
 
         float percent = Mathf.Clamp01((float)progressInLevel / neededForNext);
 

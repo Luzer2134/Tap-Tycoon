@@ -1,40 +1,33 @@
 using UnityEngine;
+using UnityEngine.UI;
 using YG;
 using TMPro;
 
 public class GetAuthorize : MonoBehaviour
 {
     [SerializeField] TMP_Text status;
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
-        YG2.onGetSDKData += OnAuth;
+    [SerializeField] Button loginButton; 
 
-        if (!YG2.player.auth)
-        {
-            YG2.OpenAuthDialog();
-        }
-        else
-        {
-            if (status)
-            {
-                status.text = YG2.player.name;
-                status.text += '\n';
-                status.text += YG2.player.id;           
-            }
-        }
+    private void OnEnable() { YG2.onGetSDKData += Refresh; }
+    private void OnDisable() { YG2.onGetSDKData -= Refresh; }
+
+    private void Start()
+    {
+        if (loginButton != null)
+            loginButton.onClick.AddListener(() => YG2.OpenAuthDialog());
+
+        if (YG2.isSDKEnabled) Refresh();
     }
 
-    private void OnAuth()
-    {
-        status.text = YG2.player.name;
-        status.text += '\n';
-        status.text += YG2.player.id;  
-    }
 
-    // Update is called once per frame
-    void Update()
+    private void Refresh()
     {
-        
+        bool auth = YG2.player.auth;
+
+        if (status != null)
+            status.text = auth ? YG2.player.name + "\n" + YG2.player.id : "Гость";
+
+        if (loginButton != null)
+            loginButton.gameObject.SetActive(!auth);
     }
 }

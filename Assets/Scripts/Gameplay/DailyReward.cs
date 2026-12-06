@@ -1,7 +1,7 @@
 using UnityEngine;
 using TMPro;
 using UnityEngine.UI;
-using System;
+using YG;
 
 public class DailyReward : MonoBehaviour
 {
@@ -12,106 +12,102 @@ public class DailyReward : MonoBehaviour
     public TextMeshProUGUI rewardText;
     public TextMeshProUGUI streakText;
     public Button claimButton;
+    public Button claimX2Button; 
 
     [Header("Настройки")]
-    public int baseReward = 100;
-    public int streakBonus = 50;
-    public int maxStreak = 7;
+    public int[] rewards = { 100, 150, 200, 300, 400, 500, 1000 };
 
-    //ЗАМЕНИТЬ НА 24 ПОТОМ!!!
-    public float cooldownHours = 0.0005f;
+    [Tooltip("Через сколько часов можно забрать следующую награду. Для тестов ставьте 0.0005, для релиза — 24")]
+    public float cooldownHours = 24f;
 
-    private const string KEY_LAST_CLAIM = "daily_last_claim";
-    private const string KEY_STREAK = "daily_streak";
+    [Tooltip("Если прошло больше часов — серия обнуляется")]
+    public float streakResetHours = 48f;
 
     private void Awake()
     {
         if (Instance == null) Instance = this;
     }
 
+    private void OnEnable() { YG2.onGetSDKData += CheckDaily; }
+    private void OnDisable() { YG2.onGetSDKData -= CheckDaily; }
+
     private void Start()
     {
-        if (claimButton != null)
-            claimButton.onClick.AddListener(OnClaim);
+        if (claimButton != null) claimButton.onClick.AddListener(() => Claim(false));
+        if (claimX2Button != null)
+            claimX2Button.onClick.AddListener(() => AdService.ShowRewarded("daily_x2", () => Claim(true)));
 
-        if (dailyPanel != null)
-            dailyPanel.SetActive(false);
+        if (dailyPanel != null) dailyPanel.SetActive(false);
 
-        CheckDaily();
+        if (YG2.isSDKEnabled) CheckDaily();
     }
 
-    private void CheckDaily()
+    private double HoursSinceLastClaim()
     {
-        if (CanClaim())
-            OpenPanel();
+        return (GameStats.NowUnix() - YG2.saves.dailyLastClaim) / 3600.0;
     }
 
     private bool CanClaim()
     {
-        string last = PlayerPrefs.GetString(KEY_LAST_CLAIM, "");
-        if (string.IsNullOrEmpty(last)) return true;
+        if (YG2.saves.dailyLastClaim == 0) return true;
+        return HoursSinceLastClaim() >= cooldownHours;
+    }
 
-        if (DateTime.TryParse(last, out DateTime lastDate))
-            return (DateTime.Now - lastDate).TotalHours >= cooldownHours;
 
-        return true;
+    private int GetStreak()
+    {
+        var d = YG2.saves;
+        if (d.dailyLastClaim == 0) return 0;
+        return HoursSinceLastClaim() >= streakResetHours ? 0 : d.dailyStreak;
+    }
+
+    private int GetReward(int streak)
+    {
+        if (rewards == null || rewards.Length == 0) return 100;
+        return rewards[streak % rewards.Length];
+    }
+
+    public void CheckDaily()
+    {
+        if (!YG2.isSDKEnabled) return;
+        if (dailyPanel == null || dailyPanel.activeSelf) return;
+
+ 
+        if (TutorialPanel.Instance != null && TutorialPanel.Instance.WillShowFirst) return;
+
+        if (CanClaim()) OpenPanel();
     }
 
     private void OpenPanel()
     {
-        if (dailyPanel == null) return;
+        int streak = GetStreak();
+        int len = Mathf.Max(1, rewards.Length);
 
-        int streak = PlayerPrefs.GetInt(KEY_STREAK, 0);
-        int dayInCycle = (streak % maxStreak) + 1;
-        int reward = GetRewardForDay(dayInCycle);
-
-        if (rewardText != null) rewardText.text = "+" + reward;
-        if (streakText != null) streakText.text = "День " + dayInCycle + " / " + maxStreak;
+        if (rewardText != null) rewardText.text = "+" + GetReward(streak);
+        if (streakText != null) streakText.text = Loc.T("day") + " " + ((streak % len) + 1) + " / " + len;
 
         dailyPanel.SetActive(true);
-        Time.timeScale = 0f;
     }
 
-    private int GetRewardForDay(int day)
+    private void Claim(bool doubled)
     {
-        switch (day)
-        {
-            case 1: return 100;
-            case 2: return 150;
-            case 3: return 200;
-            case 4: return 300;
-            case 5: return 400;
-            case 6: return 500;
-            case 7: return 1000;
-            default: return 100;
-        }
-    }
+        if (!YG2.isSDKEnabled || !CanClaim()) return;
 
-    public void OnClaim()
-    {
-        int streak = PlayerPrefs.GetInt(KEY_STREAK, 0);
-        int dayInCycle = (streak % maxStreak) + 1;
-        int reward = GetRewardForDay(dayInCycle);
+        int streak = GetStreak();
+        int reward = GetReward(streak);
+        if (doubled) reward *= 2;
+
+        var d = YG2.saves;
+        d.dailyStreak = streak + 1;
+        d.dailyLastClaim = GameStats.NowUnix();
+        GameStats.MarkDirty();
+        GameStats.AddDailyRewardClaim(); 
 
         if (ClickerGame.Instance != null)
             ClickerGame.Instance.AddCoins(reward);
 
-        PlayerPrefs.SetInt(KEY_STREAK, streak + 1);
-        PlayerPrefs.SetString(KEY_LAST_CLAIM, DateTime.Now.ToString());
-        PlayerPrefs.Save();
+        GameStats.Flush(true);
 
         if (dailyPanel != null) dailyPanel.SetActive(false);
-        Time.timeScale = 1f;
-    }
-
-    public void ResetAll()
-    {
-        PlayerPrefs.DeleteKey(KEY_LAST_CLAIM);
-        PlayerPrefs.DeleteKey(KEY_STREAK);
-        PlayerPrefs.Save();
-
-        if (dailyPanel != null) dailyPanel.SetActive(false);
-
-        Debug.Log("[DailyReward] Сброшено");
     }
 }

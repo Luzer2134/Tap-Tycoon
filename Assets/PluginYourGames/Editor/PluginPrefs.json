@@ -2,13 +2,17 @@
     "stringPrefs": [
         {
             "key": "SelectModuleToggle_YG2",
-            "value": "PluginYG2;Authorization"
+            "value": "PluginYG2;Authorization;Storage;RedefinePlayerPrefs;InterstitialAdv;RewardedAdv;BannerAdv;StickyAdv;ServerTime;Localization;Leaderboards"
         }
     ],
     "intPrefs": [
         {
             "key": "FirstStartup_YG2",
             "value": 2
+        },
+        {
+            "key": "YG2.LocalProd.AutoRunAfterBuild",
+            "value": 1
         }
     ],
     "floatPrefs": []
