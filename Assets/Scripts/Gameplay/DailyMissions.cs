@@ -1,20 +1,21 @@
 using System;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using YG;
 
 public enum MissionType
 {
-    Clicks,            
-    CoinsEarned,    
-    UpgradesBought,    
-    WatchAds,         
-    PlayMinutes,     
-    ClaimDailyReward,  
+    Clicks,         
+    CoinsEarned,      
+    UpgradesBought,  
+    WatchAds,          
+    PlayMinutes,      
+    ClaimDailyReward, 
     SpendCoins,        
-    AutoUpgrades,      
+    AutoUpgrades,    
     BuySkins,          
-    CompleteMissions  
+    CompleteMissions   
 }
 
 [Serializable]
@@ -28,7 +29,6 @@ public class MissionData
     [Tooltip("Награда в монетах. При включённом масштабировании умножается на силу клика на начало дня")]
     public long reward = 200;
 }
-
 
 public class DailyMissions : MonoBehaviour
 {
@@ -66,7 +66,6 @@ public class DailyMissions : MonoBehaviour
         };
     }
 
-
     [ContextMenu("Заполнить миссии по умолчанию")]
     private void ResetMissionsToDefaults()
     {
@@ -75,6 +74,20 @@ public class DailyMissions : MonoBehaviour
         UnityEditor.EditorUtility.SetDirty(this);
 #endif
     }
+
+#if UNITY_EDITOR
+    [ContextMenu("ТЕСТ: наступил новый день")]
+    private void TestNewDay()
+    {
+        if (!YG2.isSDKEnabled) return;
+
+        YG2.saves.missionDay = GameStats.Today() - 1;
+        GameStats.MarkDirty();
+        GameStats.EnsureToday();
+        EnsureSnapshot();
+        RefreshUI();
+    }
+#endif
 
     private void Awake()
     {
@@ -108,7 +121,6 @@ public class DailyMissions : MonoBehaviour
                 int index = i;
                 if (item.claimButton != null)
                     item.claimButton.onClick.AddListener(() => Claim(index, false));
-
 
                 if (item.adClaimButton != null)
                     item.adClaimButton.onClick.AddListener(
@@ -151,7 +163,6 @@ public class DailyMissions : MonoBehaviour
         RefreshUI();
     }
 
-
     private void EnsureSnapshot()
     {
         if (!YG2.isSDKEnabled) return;
@@ -165,7 +176,6 @@ public class DailyMissions : MonoBehaviour
             GameStats.MarkDirty();
         }
     }
-
 
 
     private long Power => scaleWithPower ? Math.Max(1L, YG2.saves.dailyPower) : 1L;
@@ -234,7 +244,6 @@ public class DailyMissions : MonoBehaviour
     }
 
 
-
     private void RefreshUI()
     {
         if (!YG2.isSDKEnabled || items == null || missions == null) return;
@@ -245,7 +254,6 @@ public class DailyMissions : MonoBehaviour
         {
             var item = items[i];
             if (item == null) continue;
-
 
             bool exists = i < missions.Length;
             if (item.gameObject.activeSelf != exists) item.gameObject.SetActive(exists);
@@ -263,7 +271,14 @@ public class DailyMissions : MonoBehaviour
 
             if (item.claimButton != null) item.claimButton.interactable = canClaim;
             if (item.claimText != null) item.claimText.text = Loc.T(claimed ? "m_claimed" : "claim");
-            if (item.adClaimButton != null) item.adClaimButton.interactable = canClaim;
+            if (item.adClaimButton != null)
+            {
+                item.adClaimButton.interactable = canClaim;
+
+                var adLabel = item.adClaimButton.GetComponentInChildren<TextMeshProUGUI>();
+                string adText = Loc.T("claim_x2");
+                if (adLabel != null && adLabel.text != adText) adLabel.text = adText;
+            }
             if (item.claimedMark != null) item.claimedMark.SetActive(claimed);
         }
     }
@@ -302,7 +317,6 @@ public class DailyMissions : MonoBehaviour
     {
         if (missionsPanel != null) missionsPanel.SetActive(false);
 
-
-        YG2.InterstitialAdvShow();
+        AdService.ShowInterstitial();
     }
 }

@@ -8,7 +8,7 @@ public class LeaderboardManager : MonoBehaviour
 {
     [Header("Панель")]
     public GameObject panel;
-    public Button openButton;    
+    public Button openButton;  
     public Button closeButton;  
 
     [Header("Таблица")]
@@ -27,6 +27,11 @@ public class LeaderboardManager : MonoBehaviour
         AllCoinsEver       
     }
 
+    [Header("Проверка")]
+    [Tooltip("Показывать в рейтинге выдуманных игроков вместо данных Яндекса, чтобы проверить внешний вид. " +
+             "Работает только в редакторе и Development Build: в готовой игре автоматически выключено")]
+    public bool demoRating = false;
+
     [Header("Что считать в рейтинге")]
     public ScoreSource scoreSource = ScoreSource.EarnedByPlaying;
 
@@ -40,7 +45,7 @@ public class LeaderboardManager : MonoBehaviour
     private float submitTimer = 0f;
     private float openTimer = 0f;
 
-    private LeaderboardYG pluginBoard;   
+    private LeaderboardYG pluginBoard;  
 
     private string BoardName
     {
@@ -55,8 +60,28 @@ public class LeaderboardManager : MonoBehaviour
     private void OnEnable() { YG2.onGetSDKData += OnDataLoaded; }
     private void OnDisable() { YG2.onGetSDKData -= OnDataLoaded; }
 
+    private void AutoFindUi()
+    {
+        if (panel == null)
+        {
+            var t = SceneFind.ByName("LeadPanel");
+            if (t != null) panel = t.gameObject;
+        }
+
+        if (openButton == null)
+        {
+            var t = SceneFind.ByName("OpenButton");
+            if (t != null) openButton = t.GetComponent<Button>();
+        }
+
+        if (closeButton == null && panel != null)
+            closeButton = SceneFind.ChildComponent<Button>(panel.transform, "ExitButton");
+    }
+
     private void Start()
     {
+        AutoFindUi();
+
         if (openButton != null) openButton.onClick.AddListener(Open);
         if (closeButton != null) closeButton.onClick.AddListener(Close);
         if (loginButton != null) loginButton.onClick.AddListener(() => YG2.OpenAuthDialog());
@@ -67,29 +92,59 @@ public class LeaderboardManager : MonoBehaviour
         SetupTable();
     }
 
-   
+    private static bool LooksLikePodiumDesign(Transform root)
+    {
+        return SceneFind.Child(root, "FirstPlace") != null ||
+               SceneFind.Child(root, "LeaderboardScrollView") != null ||
+               root.GetComponentInChildren<ScrollRect>(true) != null;
+    }
+
     private void SetupTable()
     {
         if (view == null)
             view = FindAnyObjectByType<LeaderboardView>(FindObjectsInactive.Include);
 
+        var plugin = FindAnyObjectByType<LeaderboardYG>(FindObjectsInactive.Include);
+
+        if (plugin != null && plugin.entriesText == null) plugin.enabled = false;
+
         if (view != null)
         {
-            if (view.listText == null)
-                Debug.LogWarning("[Leaderboard] В LeaderboardView не указан List Text. Перетащите туда текст, в котором должна показываться таблица.");
+            if (!view.HasRows && view.listText == null && panel != null)
+                view.AutoBind(panel.transform);
+
+            if (!view.HasRows && view.listText == null)
+                Debug.LogWarning("[Leaderboard] LeaderboardView не нашёл подиум и список на панели рейтинга. Проверьте названия FirstPlace, SecondPlace, ThirdPlace, LeaderboardScrollView.");
             return;
         }
 
-        var plugin = FindAnyObjectByType<LeaderboardYG>(FindObjectsInactive.Include);
+        if (panel != null && LooksLikePodiumDesign(panel.transform))
+        {
+            var rowsHost = new GameObject("LeaderboardView");
+            rowsHost.transform.SetParent(transform, false);
+            rowsHost.SetActive(false);   
+
+            var rowsView = rowsHost.AddComponent<LeaderboardView>();
+            rowsView.nameLB = nameLB;
+            rowsView.AutoBind(panel.transform);
+
+            if (rowsView.HasRows)
+            {
+                rowsHost.SetActive(true);
+                view = rowsView;
+                return;
+            }
+
+            Destroy(rowsHost);
+            Debug.LogWarning("[Leaderboard] Не удалось подключить список рейтинга: проверьте, что внутри LeaderboardScrollView есть ScrollRect с Content и хотя бы одной строкой.");
+        }
+
         if (plugin != null && plugin.entriesText != null)
         {
             pluginBoard = plugin;
             plugin.updateLBMethod = LeaderboardYG.UpdateLBMethod.DoNotUpdate; 
             return;
         }
-
-        
-        if (plugin != null) plugin.enabled = false;
 
         if (panel != null)
         {
@@ -98,7 +153,7 @@ public class LeaderboardManager : MonoBehaviour
             {
                 var host = new GameObject("LeaderboardView");
                 host.transform.SetParent(transform, false);
-                host.SetActive(false);  
+                host.SetActive(false);   
 
                 var created = host.AddComponent<LeaderboardView>();
                 created.nameLB = nameLB;
@@ -147,7 +202,6 @@ public class LeaderboardManager : MonoBehaviour
             loginHint.SetActive(YG2.isSDKEnabled && !YG2.player.auth);
     }
 
-
     private bool Submit()
     {
         if (!YG2.isSDKEnabled || !YG2.player.auth) return false;
@@ -171,6 +225,8 @@ public class LeaderboardManager : MonoBehaviour
         Time.timeScale = 0f;
         openTimer = 0f;
         UpdateHint();
+
+        if (view != null) view.SetDemo(demoRating);
         StartCoroutine(RefreshAfterSubmit());
     }
 
@@ -180,7 +236,6 @@ public class LeaderboardManager : MonoBehaviour
         Time.timeScale = 1f;
     }
 
-   
     private IEnumerator RefreshAfterSubmit()
     {
         bool sent = Submit();

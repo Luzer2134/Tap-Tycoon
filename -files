@@ -1,0 +1,47 @@
+[33mcommit 9fc4dc8980a36c223a5dd9a5d536bbee2f10dc56[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m
+Author: Darya <darya.lobanova444@mail.ru>
+Date:   Tue Dec 8 20:16:06 2026 +0500
+
+    Обновление интерфейса
+
+ .vscode/settings.json                              |     4 [32m+[m[31m-[m
+ Assets/2b52b40e2a3d9f6.mp3                         |     3 [32m+[m
+ Assets/2b52b40e2a3d9f6.mp3.meta                    |    23 [32m+[m
+ .../Art/6d1b8c69-523f-4126-94d1-fbc9f0e9c304 1.png |     3 [32m+[m
+ ...6d1b8c69-523f-4126-94d1-fbc9f0e9c304 1.png.meta |   158 [32m+[m
+ Assets/Art/Rectangle 15.png                        |     3 [32m+[m
+ Assets/Art/Rectangle 15.png.meta                   |   158 [32m+[m
+ ...\320\273\320\270\320\272\320\276\320\262 7.png" |     3 [32m+[m
+ ...273\320\270\320\272\320\276\320\262 7.png.meta" |   158 [32m+[m
+ ...\273\320\270\320\272\320\276\320\262 9 (1).png" |     3 [32m+[m
+ ...320\270\320\272\320\276\320\262 9 (1).png.meta" |   210 [32m+[m
+ ...\273\320\270\320\272\320\276\320\262 9 (2).png" |     3 [32m+[m
+ ...320\270\320\272\320\276\320\262 9 (2).png.meta" |   210 [32m+[m
+ ...\273\320\270\320\272\320\276\320\262 9 (3).png" |     3 [32m+[m
+ ...320\270\320\272\320\276\320\262 9 (3).png.meta" |   184 [32m+[m
+ ...\273\320\270\320\272\320\276\320\262 9 (4).png" |     3 [32m+[m
+ ...320\270\320\272\320\276\320\262 9 (4).png.meta" |   158 [32m+[m
+ ...\320\273\320\270\320\272\320\276\320\262 9.png" |     3 [32m+[m
+ ...273\320\270\320\272\320\276\320\262 9.png.meta" |   184 [32m+[m
+ ...\320\266\320\265\320\275\320\270\321\217 1.png" |     3 [32m+[m
+ ...266\320\265\320\275\320\270\321\217 1.png.meta" |   158 [32m+[m
+ ...20\263\321\200\320\260\320\264\321\213 (2).png" |     3 [32m+[m
+ ...3\321\200\320\260\320\264\321\213 (2).png.meta" |   158 [32m+[m
+ ...2\320\260 \320\267\320\262\321\203\320\272.png" |     3 [32m+[m
+ ...\260 \320\267\320\262\321\203\320\272.png.meta" |   158 [32m+[m
+ ...74\321\203\320\267\321\213\320\272\320\260.png" |     3 [32m+[m
+ ...1\203\320\267\321\213\320\272\320\260.png.meta" |   158 [32m+[m
+ Assets/PluginYourGames/Editor/SavesEditorYG2.json  |    67 [32m+[m[31m-[m
+ Assets/Scenes/Gameplay.unity                       | 27462 [32m++++++++++++[m[31m-------[m
+ Assets/Scenes/MainMenu.unity                       |  3152 [32m++[m[31m-[m
+ Assets/Scripts/Gameplay/Achievements.cs            |   211 [32m+[m[31m-[m
+ Assets/Scripts/Gameplay/AudioSettingsManager.cs    |    45 [32m+[m
+ .../Scripts/Gameplay/AudioSettingsManager.cs.meta  |     2 [32m+[m
+ .../UniversalRenderPipelineGlobalSettings.asset    |    16 [32m+[m[31m-[m
+ .../LiberationSans SDF - Fallback.asset            |   465 [32m+[m
+ Assets/celestial-horizons_94064.mp3                |     3 [32m+[m
+ Assets/celestial-horizons_94064.mp3.meta           |    23 [32m+[m
+ ...74\321\203\320\267\321\213\320\272\320\260.png" |     3 [32m+[m
+ ...1\203\320\267\321\213\320\272\320\260.png.meta" |   158 [32m+[m
+ ProjectSettings/ProjectSettings.asset              |    22 [32m+[m[31m-[m
+ 40 files changed, 22937 insertions(+), 10810 deletions(-)

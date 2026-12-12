@@ -7,12 +7,14 @@ public static class GameStats
 {
     public const float SaveInterval = 5f;
 
+    public const float UrgentInterval = 1f;
+
     private static bool dirty;
+    private static bool urgent;
     private static float lastSave = -999f;
 
     public static SavesYG Data => YG2.saves;
 
-   
     public static long NowUnix() => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
     public static int Today() => DayOf(NowUnix());
@@ -26,13 +28,22 @@ public static class GameStats
 
     public static void MarkDirty() => dirty = true;
 
+    public static void MarkUrgent()
+    {
+        dirty = true;
+        urgent = true;
+    }
+
     public static void Flush(bool force = false)
     {
         if (!dirty) return;
-        if (!force && Time.unscaledTime - lastSave < SaveInterval) return;
+
+        float interval = urgent ? UrgentInterval : SaveInterval;
+        if (!force && Time.unscaledTime - lastSave < interval) return;
 
         lastSave = Time.unscaledTime;
         dirty = false;
+        urgent = false;
         Data.lastSeenUnix = NowUnix(); 
         YG2.SaveProgress();
     }
@@ -60,8 +71,20 @@ public static class GameStats
         MarkDirty();
     }
 
+    public static void AddAdWatched() { EnsureToday(); Data.dailyAds++; Data.totalAds++; MarkDirty(); }
 
-    public static void AddAdWatched() { EnsureToday(); Data.dailyAds++; MarkDirty(); }
+    public static void TrackVisit()
+    {
+        if (Data == null) return;
+
+        int today = Today();
+        int last = Data.lastVisitDay;
+        if (last == today) return;
+
+        Data.visitStreak = (last != 0 && today - last == 1) ? Data.visitStreak + 1 : 1;
+        Data.lastVisitDay = today;
+        MarkDirty();
+    }
     public static void AddDailyRewardClaim() { EnsureToday(); Data.dailyRewardClaims++; MarkDirty(); }
     public static void AddPlaySecond() { EnsureToday(); Data.dailySeconds++; MarkDirty(); }
     public static void AddSpent(long amount) { if (amount <= 0) return; EnsureToday(); Data.dailySpent += amount; MarkDirty(); }
@@ -85,7 +108,6 @@ public static class GameStats
         MarkDirty();
     }
 
-
     public static void AddLifetime(long amount)
     {
         if (amount <= 0) return;
@@ -100,7 +122,6 @@ public static class GameStats
         Data.dailyUpgrades++;
         MarkDirty();
     }
-
 
     public static void ResetAll()
     {
@@ -135,6 +156,9 @@ public static class GameStats
         d.dailySpent = 0;
         d.dailyAutoUpgrades = 0;
         d.dailySkins = 0;
+        d.totalAds = 0;
+        d.visitStreak = 0;
+        d.lastVisitDay = 0;
         d.missionClaimedMask = 0;
         d.dailyPower = 0;
         d.tutorialSeen = false; 
